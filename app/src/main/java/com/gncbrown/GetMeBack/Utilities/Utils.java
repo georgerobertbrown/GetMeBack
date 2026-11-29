@@ -461,5 +461,10 @@ public class Utils {
         return -1;
     }
 
-
+    public static String formatAltitude(Double altitude) {
+        String prefix = "+"; //"↑";
+        if (altitude < 0)
+            prefix = "-"; //"↓";
+        return String.format(" %s%.3f", prefix, Math.abs(altitude));
+    }
 }

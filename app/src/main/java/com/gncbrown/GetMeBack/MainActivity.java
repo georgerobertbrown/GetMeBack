@@ -18,6 +18,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
+import android.provider.Settings;
 import android.text.InputType;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -38,16 +39,19 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentManager;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
+import com.gncbrown.GetMeBack.Services.AltitudeOverlayService;
 import com.gncbrown.GetMeBack.Services.WatchListenerService;
 import com.gncbrown.GetMeBack.Utilities.BackgroundTask;
 import com.gncbrown.GetMeBack.Utilities.ButtonWidgetReceiver;
@@ -93,7 +97,10 @@ public class MainActivity extends AppCompatActivity implements
         com.google.android.gms.location.LocationListener {
     private static final String TAG = "MainActivity";
 
-    private static final int requestCode = 40;
+    private static final int MAP_REQUEST_CODE = 40;
+    private static final int HELP_REQUEST_CODE = 42;
+    private static final int MAP_FINISHED_REQUEST_CODE = 41;
+
     public static Context context;
     public static Preferences prefs;
     private static MySQLiteHelper dbHelper;
@@ -158,6 +165,10 @@ public class MainActivity extends AppCompatActivity implements
 
     private LocalBroadcastManager bManager;
     public static final String ACTION_UPDATE_DESTINATION_FROM_WATCH = "com.gncbrown.GetMeBack.ACTION_UPDATE_DESTINATION_FROM_WATCH";
+
+    private static final int REQUEST_OVERLAY = 1955;
+    private static final int REQUEST_MAP_RESULT = 1956;
+    private ActivityResultLauncher<String> requestPermissionLauncher;
 
 
 
@@ -307,7 +318,7 @@ public class MainActivity extends AppCompatActivity implements
         prefs = new Preferences(context);
         dbHelper = MySQLiteHelper.getInstance(this);
         logger = new Logger(this);
-        dbHelper.appendLogTranscript(context, Logger.LogLevel.Info, "MainActivity.onCreate");
+        dbHelper.appendLogTranscript(context, Logger.LogLevel.Debug, "MainActivity.onCreate");
 
         bManager = LocalBroadcastManager.getInstance(this);
 
@@ -458,7 +469,7 @@ public class MainActivity extends AppCompatActivity implements
             Intent showHelp = new Intent(getApplicationContext(), HelpActivity.class);
             showHelp.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             showHelp.putExtra("type", "welcome");
-            startActivityForResult(showHelp, requestCode);
+            startActivityForResult(showHelp, HELP_REQUEST_CODE);
         } else {
             if (!Utils.hasPermissions(context, requiredPermissions))
                 requestMultiplePermissions();
@@ -508,7 +519,7 @@ public class MainActivity extends AppCompatActivity implements
     @Override
     protected void onActivityResult (int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode == Activity.RESULT_OK && requestCode == 40) {
+        if (resultCode == Activity.RESULT_OK && requestCode == MAP_REQUEST_CODE) {
 
             if (!Utils.hasPermissions(context, requiredPermissions))
                 requestMultiplePermissions();
@@ -527,8 +538,11 @@ public class MainActivity extends AppCompatActivity implements
                     .addApi(LocationServices.API)
                     .build();
             mLocationManager = (LocationManager) this.getSystemService(Context.LOCATION_SERVICE);
+        } else if (resultCode == Activity.RESULT_CANCELED || resultCode == REQUEST_OVERLAY) {
+            stopService(new Intent(this, AltitudeOverlayService.class));
         }
     }
+
     @Override
     public void onPause() {
         super.onPause();
@@ -909,7 +923,7 @@ public class MainActivity extends AppCompatActivity implements
 
                         LatLng updatedLocation = new LatLng(destinationLatitude, destinationLongitude);
                         String locationString = String.format("%s, %s", destinationLatitude, destinationLongitude);
-                        String msg = "Updated location: " + locationString;
+                        String msg = "Location: " + locationString + Utils.formatAltitude(destinationAltitude);
                         dbHelper.appendLogTranscript(context, Logger.LogLevel.Debug, "MainActivity.requestLocationUpdate.onLocationResult; " + msg);
 
                         prefs.saveToPreferences("DestinationLocation", new LatLng(destinationLatitude, destinationLongitude));
@@ -1042,7 +1056,7 @@ public class MainActivity extends AppCompatActivity implements
         Log.d(TAG, "getMarkerLabel");
         if (destinationAddress != null && !destinationAddress.equals("???"))
             return destinationAddress.replaceAll(", USA.*", "")
-                    + " ↑" + String.format("%.3f", destinationAltitude);
+                    + Utils.formatAltitude(destinationAltitude);
 
         // Start a handler to translate location to address
         Utils.getAddressFromLocation(destinationLatitude, destinationLongitude, context,
@@ -1084,7 +1098,9 @@ public class MainActivity extends AppCompatActivity implements
                         mapIntent.setPackage("com.google.android.apps.maps");
                         Log.d(TAG, "onLocationChanged: gmmIntentUri=" + gmmIntentUri);
                         dbHelper.appendLogTranscript(context, Logger.LogLevel.Debug, "MainActivity.Navigate to: " + gmmIntentUri);
-                        startActivity(mapIntent);
+                        startActivityForResult(mapIntent, REQUEST_MAP_RESULT);
+                        ensureOverlayPermission();
+
                     } catch (Exception e) {
                         dbHelper.appendLogTranscript(context, Logger.LogLevel.Error, "Navigation Error: " + e.getMessage());
                         Utils.showAlertDialog(context,
@@ -1244,4 +1260,31 @@ public class MainActivity extends AppCompatActivity implements
         // Show the popup window
         popupWindow.showAtLocation(clickedView, Gravity.NO_GRAVITY, x, y);
     }
+
+    private void ensureOverlayPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            if (!Settings.canDrawOverlays(this)) {
+                Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:" + getPackageName()));
+                intent.putExtra("destinationAltitude", destinationAltitude);
+                startActivityForResult(intent, REQUEST_OVERLAY);
+                return;
+            }
+        }
+        // request location permission if needed
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
+        }
+
+        // start service
+        Intent svc = new Intent(this, AltitudeOverlayService.class);
+        svc.putExtra(AltitudeOverlayService.EXTRA_DESTINATION_ALTITUDE, destinationAltitude);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(svc);
+        } else {
+            startService(svc);
+        }
+    }
+
 }
