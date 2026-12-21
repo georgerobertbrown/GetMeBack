@@ -42,6 +42,9 @@ public class Preferences {
         preferencesMap.add(new Entry("NamedLocation", DataType.LATLNG, new LatLng(0.0, 0.0)));
         preferencesMap.add(new Entry("NavigationMode", DataType.STRING, "Use precise navigation"));
 
+        preferencesMap.add(new Entry("AutoPromptOnPark", DataType.BOOLEAN, true));
+        preferencesMap.add(new Entry("AutoSaveOnPark", DataType.BOOLEAN, false));
+
         preferencesMap.add(new Entry("GPSRefreshRateMillis", DataType.INTEGER, 1000));
         preferencesMap.add(new Entry("MinUpdateIntervalMillis", DataType.INTEGER, 1000));
         preferencesMap.add(new Entry("MinUpdateDistanceMeters", DataType.INTEGER, 10));

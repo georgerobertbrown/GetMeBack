@@ -1,17 +1,17 @@
-<!DOCTYPE resources [
-    <!ENTITY appname "GetMeBack!">
-    <!ENTITY version "1.5.4">
-    ]>
-
 <resources>
-    <string name="appName">&appname;</string>
-    <string name="preciseLocationName">&appname; Precise Location</string>
-    <string name="settingsName">&appname; Settings</string>
-    <string name="logDisplayName">&appname; Log</string>
-    <string name="servicesName">&appname; Services</string>
-    <string name="fullName">&appname; v&version;</string>
+    <string name="appName">GetMeBack!</string>
+    <string name="preciseLocationName">GetMeBack! Precise Location</string>
+    <string name="settingsName">GetMeBack! Settings</string>
+    <string name="logDisplayName">GetMeBack! Log</string>
+    <string name="servicesName">GetMeBack! Services</string>
+    <string name="fullName">GetMeBack! v1.6.4</string>
     <string name="myPackage">com.gncbrown.GetMeBack</string>
     <string name="helpTitle">Help</string>
+
+    <string name="desc_map_layers">Map layers</string>
+    <string name="desc_directions">Directions</string>
+    <string name="desc_precise_location">Precise location</string>
+    <string name="desc_mark_location">Mark location</string>
 
     <string name="gpsRefreshRateMillisHint">Sets the desired interval (in milliseconds) of location updates. 1 second = 1000 milliseconds.</string>
     <string name="minUpdateIntervalHint">Sets the fastest allowed interval (in milliseconds) of location updates.

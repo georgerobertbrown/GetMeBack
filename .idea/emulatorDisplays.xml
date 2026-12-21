@@ -7,23 +7,92 @@
           <value>
             <MultiDisplayState>
               <option name="displayDescriptors">
-                <list>
-                  <DisplayDescriptor>
-                    <option name="height" value="1280" />
-                    <option name="width" value="800" />
-                  </DisplayDescriptor>
-                  <DisplayDescriptor>
-                    <option name="displayId" value="6" />
-                    <option name="height" value="792" />
-                    <option name="width" value="528" />
-                  </DisplayDescriptor>
-                </list>
+                <list />
               </option>
               <option name="panelState">
                 <PanelState>
                   <option name="splitPanel">
                     <SplitPanelState>
                       <option name="proportion" value="0.6024096608161926" />
+                      <option name="firstComponent">
+                        <PanelState>
+                          <option name="displayId" value="0" />
+                        </PanelState>
+                      </option>
+                      <option name="secondComponent">
+                        <PanelState>
+                          <option name="displayId" value="6" />
+                        </PanelState>
+                      </option>
+                    </SplitPanelState>
+                  </option>
+                </PanelState>
+              </option>
+            </MultiDisplayState>
+          </value>
+        </entry>
+        <entry key="C:\Users\georg\.android\avd\Automotive_Distant_Display_with_Google_Play.avd">
+          <value>
+            <MultiDisplayState>
+              <option name="displayDescriptors">
+                <list>
+                  <display size="1080x600" />
+                  <display displayId="6" size="400x600" />
+                  <display displayId="7" size="3000x600" />
+                </list>
+              </option>
+              <option name="panelState">
+                <PanelState>
+                  <option name="splitPanel">
+                    <SplitPanelState>
+                      <option name="proportion" value="0.7708609104156494" />
+                      <option name="splitType" value="VERTICAL" />
+                      <option name="firstComponent">
+                        <PanelState>
+                          <option name="splitPanel">
+                            <SplitPanelState>
+                              <option name="splitType" value="VERTICAL" />
+                              <option name="firstComponent">
+                                <PanelState>
+                                  <option name="displayId" value="0" />
+                                </PanelState>
+                              </option>
+                              <option name="secondComponent">
+                                <PanelState>
+                                  <option name="displayId" value="6" />
+                                </PanelState>
+                              </option>
+                            </SplitPanelState>
+                          </option>
+                        </PanelState>
+                      </option>
+                      <option name="secondComponent">
+                        <PanelState>
+                          <option name="displayId" value="7" />
+                        </PanelState>
+                      </option>
+                    </SplitPanelState>
+                  </option>
+                </PanelState>
+              </option>
+            </MultiDisplayState>
+          </value>
+        </entry>
+        <entry key="C:\Users\georg\.android\avd\Automotive_Ultrawide.avd">
+          <value>
+            <MultiDisplayState>
+              <option name="displayDescriptors">
+                <list>
+                  <display size="4004x1420" />
+                  <display displayId="6" size="528x792" />
+                </list>
+              </option>
+              <option name="panelState">
+                <PanelState>
+                  <option name="splitPanel">
+                    <SplitPanelState>
+                      <option name="proportion" value="0.4066225290298462" />
+                      <option name="splitType" value="VERTICAL" />
                       <option name="firstComponent">
                         <PanelState>
                           <option name="displayId" value="0" />

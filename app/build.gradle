@@ -22,11 +22,26 @@ repositories {
     mavenCentral()
 }
 
+def getGitBranch = { ->
+    try {
+        def stdout = new ByteArrayOutputStream()
+        exec {
+            commandLine 'git', 'rev-parse', '--abbrev-ref', 'HEAD'
+            standardOutput = stdout
+        }
+        return stdout.toString().trim()
+    } catch (Exception e) {
+        return "unknown"
+    }
+}
+
+def currentGitBranch = getGitBranch()
 def currentDatestamp = new Date().format("yyMMdd")
 def currentTimestamp = new Date().format("HHmm")
+def baseVersionName = "2.1.0-${currentDatestamp}-${currentTimestamp} ${currentGitBranch}"
 
 android {
-    compileSdkVersion 35
+    compileSdkVersion 36
 
     buildFeatures {
         buildConfig = true
@@ -34,27 +49,41 @@ android {
 
     defaultConfig {
         applicationId "com.gncbrown.GetMeBack"
-        minSdkVersion 29
-        targetSdkVersion 35
+        minSdkVersion 33
+        targetSdkVersion 36
         versionCode 4
-        versionName "1.6.4-${currentDatestamp}${currentTimestamp}"
+        versionName baseVersionName
 
         multiDexEnabled true
     }
-    buildTypes {
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    signingConfigs {
         release {
-            // Enables code shrinking, obfuscation, and optimization for only
-            // your project's release build type. Make sure to use a build
-            // variant with `debuggable false`.
+            storeFile file("../../Keystores/keys")
+            storePassword "Curling!"
+            keyAlias "getmeback"
+            keyPassword "Curling!"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.release
+            versionNameSuffix "-debug"
+        }
+        release {
+            signingConfig signingConfigs.release
+            versionNameSuffix "-release"
             minifyEnabled true
-
-            // Enables resource shrinking, which is performed by the
-            // Android Gradle plugin.
             shrinkResources true
-
-
-            //minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            ndk {
+                debugSymbolLevel = 'FULL'
+            }
         }
     }
 
@@ -78,7 +107,66 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
 
     implementation 'androidx.car.app:app:1.7.0'
-    implementation 'androidx.car.app:app-automotive:1.7.0'
+    implementation 'androidx.car.app:app-projected:1.7.0'
 
     implementation 'com.android.support:multidex:1.0.3'
+}
+
+gradle.buildFinished {
+    println "=================================================="
+    android.applicationVariants.all { variant ->
+        boolean isBuilt = gradle.taskGraph.allTasks.any { task ->
+            task.name.toLowerCase().contains(variant.name.toLowerCase())
+        }
+        if (isBuilt) {
+            println "BUILD COMPLETE: ${variant.versionName}"
+
+            if (variant.name.equalsIgnoreCase("release")) {
+                def destinationDir = file("C:/Users/georg/OneDrive/AndroidStudioProjects/Keystores/GetMeBack")
+                if (!destinationDir.exists()) {
+                    destinationDir.mkdirs()
+                }
+
+                def safeVersionName = variant.versionName.replaceAll("[^a-zA-Z0-9._-]", "_")
+                def bDir = project.layout.buildDirectory.get().asFile
+
+                // Copy AAB bundle
+                def aabFile = file("${bDir}/outputs/bundle/release/app-release.aab")
+                if (aabFile.exists()) {
+                    def targetAab = new File(destinationDir, "GetMeBack-${safeVersionName}.aab")
+                    copy {
+                        from aabFile
+                        into destinationDir
+                        rename { targetAab.name }
+                    }
+                    println "COPIED AAB TO: ${targetAab.absolutePath}"
+                }
+
+                // Copy Mapping File separately (ProGuard / R8 De-obfuscation)
+                def mappingFile = file("${bDir}/outputs/mapping/release/mapping.txt")
+                if (mappingFile.exists()) {
+                    def targetMapping = new File(destinationDir, "GetMeBack-${safeVersionName}-mapping.txt")
+                    copy {
+                        from mappingFile
+                        into destinationDir
+                        rename { targetMapping.name }
+                    }
+                    println "COPIED MAPPING FILE TO: ${targetMapping.absolutePath}"
+                }
+
+                // Copy Native Debug Symbols Zip ONLY if C/C++ native symbols exist
+                def nativeSymbolsZip = file("${bDir}/outputs/native_debug_symbols/release/native-debug-symbols.zip")
+                if (nativeSymbolsZip.exists()) {
+                    def targetSymbolsZip = new File(destinationDir, "GetMeBack-${safeVersionName}-native-symbols.zip")
+                    copy {
+                        from nativeSymbolsZip
+                        into destinationDir
+                        rename { targetSymbolsZip.name }
+                    }
+                    println "COPIED NATIVE SYMBOLS ZIP TO: ${targetSymbolsZip.absolutePath}"
+                }
+            }
+        }
+    }
+    println "=================================================="
 }

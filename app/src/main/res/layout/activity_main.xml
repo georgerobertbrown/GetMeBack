@@ -30,52 +30,56 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_marginRight="20dp"
+        android:layout_marginEnd="20dp"
         android:layout_marginBottom="10dp"
-        android:tint="@color/grey_80"
+        android:src="@drawable/ic_fab_map_layers"
+        android:contentDescription="@string/desc_map_layers"
         android:tooltipText="Map layers"
-        app:backgroundTint="@color/grey_20"
-        app:maxImageSize="48dp"
-        android:src="@android:drawable/ic_menu_mapmode" />
+        app:backgroundTint="@color/colorPrimary"
+        app:tint="@color/white"
+        app:maxImageSize="28dp" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabGo"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_marginRight="20dp"
+        android:layout_marginEnd="20dp"
         android:layout_marginBottom="75dp"
-        android:src="@android:drawable/ic_menu_directions"
-        android:tint="@color/grey_80"
+        android:src="@drawable/ic_fab_directions"
+        android:contentDescription="@string/desc_directions"
         android:tooltipText="Use turn-by-turn directions to mark"
-        app:maxImageSize="48dp"
-        app:backgroundTint="@color/grey_20" />
+        app:backgroundTint="@color/colorPrimary"
+        app:tint="@color/white"
+        app:maxImageSize="28dp" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabPreciseLocation"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_marginRight="20dp"
+        android:layout_marginEnd="20dp"
         android:layout_marginBottom="140dp"
-        android:src="@android:drawable/ic_menu_compass"
+        android:src="@drawable/ic_fab_compass"
+        android:contentDescription="@string/desc_precise_location"
         android:tooltipText="Use precise location to mark"
-        android:tint="@color/grey_80"
-        app:maxImageSize="48dp"
-        app:backgroundTint="@color/grey_20" />
+        app:backgroundTint="@color/colorPrimary"
+        app:tint="@color/white"
+        app:maxImageSize="28dp" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabMark"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_marginRight="20dp"
+        android:layout_marginEnd="20dp"
         android:layout_marginBottom="205dp"
-        android:src="@android:drawable/ic_menu_mylocation"
+        android:src="@drawable/ic_fab_mylocation"
+        android:contentDescription="@string/desc_mark_location"
         android:tooltipText="Mark location"
-        android:tint="@color/grey_80"
-        app:maxImageSize="48dp"
-        app:backgroundTint="@color/grey_20" />
+        app:backgroundTint="@color/colorPrimary"
+        app:tint="@color/white"
+        app:maxImageSize="28dp" />
 
     <ProgressBar
         android:id="@+id/progressBar"

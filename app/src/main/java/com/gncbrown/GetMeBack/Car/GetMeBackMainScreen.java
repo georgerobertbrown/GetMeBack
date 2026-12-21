@@ -37,8 +37,16 @@ import java.util.Locale;
 public class GetMeBackMainScreen extends Screen {
     private static final String TAG = "GetMeBackMainScreen";
 
+    private final CarParkingDetector parkingDetector;
+
     public GetMeBackMainScreen(@NonNull CarContext carContext) {
         super(carContext);
+        parkingDetector = new CarParkingDetector(carContext, this::onParkingDetected);
+        parkingDetector.startMonitoring();
+    }
+
+    private void onParkingDetected() {
+        getScreenManager().push(new ParkingPromptScreen(getCarContext()));
     }
 
     @NonNull
@@ -88,6 +96,14 @@ public class GetMeBackMainScreen extends Screen {
                 .setOnClickListener(() -> getScreenManager().push(new SavedLocationsScreen(getCarContext())))
                 .build();
         listBuilder.addItem(savedLocationsRow);
+
+        // Row 5: Test Engine Off Detection Prompt
+        Row testPromptRow = new Row.Builder()
+                .setTitle("Simulate Engine Off")
+                .addText("Trigger the parking spot prompt dialog to test feature")
+                .setOnClickListener(() -> getScreenManager().push(new ParkingPromptScreen(getCarContext())))
+                .build();
+        listBuilder.addItem(testPromptRow);
 
         Header header = new Header.Builder()
                 .setTitle("GetMeBack - Parking & Navigation")
