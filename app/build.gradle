@@ -1,3 +1,6 @@
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
 allprojects {
     repositories {
         maven { url 'https://jitpack.io' }
@@ -35,10 +38,16 @@ def getGitBranch = { ->
     }
 }
 
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+
 def currentGitBranch = getGitBranch()
 def currentDatestamp = new Date().format("yyMMdd")
 def currentTimestamp = new Date().format("HHmm")
-def baseVersionName = "2.1.0-${currentDatestamp}-${currentTimestamp} ${currentGitBranch}"
+def baseVersionName = "2.2.0"
 
 android {
     compileSdkVersion 36
@@ -51,8 +60,9 @@ android {
         applicationId "com.gncbrown.GetMeBack"
         minSdkVersion 33
         targetSdkVersion 36
-        versionCode 4
+        versionCode 16
         versionName baseVersionName
+        manifestPlaceholders = [MAPS_API_KEY: localProperties.getProperty("MAPS_API_KEY", "")]
 
         multiDexEnabled true
     }
@@ -63,21 +73,23 @@ android {
     }
     signingConfigs {
         release {
-            storeFile file("../../Keystores/keys")
-            storePassword "Curling!"
-            keyAlias "getmeback"
-            keyPassword "Curling!"
+            def storeFilePath = localProperties.getProperty("RELEASE_STORE_FILE")
+            if (storeFilePath) {
+                storeFile file(storeFilePath)
+            }
+            storePassword localProperties.getProperty("RELEASE_STORE_PASSWORD")
+            keyAlias localProperties.getProperty("RELEASE_KEY_ALIAS")
+            keyPassword localProperties.getProperty("RELEASE_KEY_PASSWORD")
         }
     }
 
     buildTypes {
         debug {
             signingConfig signingConfigs.release
-            versionNameSuffix "-debug"
+            versionNameSuffix "-${currentDatestamp}-${currentTimestamp}-${currentGitBranch}-debug"
         }
         release {
             signingConfig signingConfigs.release
-            versionNameSuffix "-release"
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -119,7 +131,7 @@ gradle.buildFinished {
             task.name.toLowerCase().contains(variant.name.toLowerCase())
         }
         if (isBuilt) {
-            println "BUILD COMPLETE: ${variant.versionName}"
+            println "BUILD COMPLETE: ${variant.versionName} (versionCode ${variant.versionCode})"
 
             if (variant.name.equalsIgnoreCase("release")) {
                 def destinationDir = file("C:/Users/georg/OneDrive/AndroidStudioProjects/Keystores/GetMeBack")
@@ -128,42 +140,68 @@ gradle.buildFinished {
                 }
 
                 def safeVersionName = variant.versionName.replaceAll("[^a-zA-Z0-9._-]", "_")
+                def safeBranch = currentGitBranch.replaceAll("[^a-zA-Z0-9._-]", "_")
+                def artifactPrefix = "GetMeBack-${safeVersionName}-${currentDatestamp}-${currentTimestamp}_${safeBranch}-${variant.versionCode}"
                 def bDir = project.layout.buildDirectory.get().asFile
 
-                // Copy AAB bundle
-                def aabFile = file("${bDir}/outputs/bundle/release/app-release.aab")
-                if (aabFile.exists()) {
-                    def targetAab = new File(destinationDir, "GetMeBack-${safeVersionName}.aab")
-                    copy {
-                        from aabFile
-                        into destinationDir
-                        rename { targetAab.name }
-                    }
-                    println "COPIED AAB TO: ${targetAab.absolutePath}"
+                boolean isBundleBuilt = gradle.taskGraph.allTasks.any { task ->
+                    def name = task.name.toLowerCase()
+                    name.contains("release") && name.contains("bundle")
                 }
 
-                // Copy Mapping File separately (ProGuard / R8 De-obfuscation)
+                // Copy AAB bundle (Android Studio's "Generate Signed App Bundle" writes to android.injected.apk.location)
+                if (isBundleBuilt) {
+                    def injectedLocation = project.findProperty("android.injected.apk.location")
+                    def aabCandidates = []
+                    if (injectedLocation) {
+                        aabCandidates << file("${injectedLocation}/release/app-release.aab")
+                        aabCandidates << file("${injectedLocation}/app-release.aab")
+                    }
+                    aabCandidates << file("${bDir}/outputs/bundle/release/app-release.aab")
+
+                    def aabFile = aabCandidates.find { it.exists() }
+                    if (aabFile != null) {
+                        def targetAab = new File(destinationDir, "${artifactPrefix}.aab")
+                        copy {
+                            from aabFile
+                            into destinationDir
+                            rename { targetAab.name }
+                        }
+                        println "COPIED AAB FROM: ${aabFile.absolutePath}"
+                        println "COPIED AAB TO: ${targetAab.absolutePath}"
+                    }
+                }
+
+                // Archive Mapping File as a zip (ProGuard / R8 De-obfuscation)
                 def mappingFile = file("${bDir}/outputs/mapping/release/mapping.txt")
                 if (mappingFile.exists()) {
-                    def targetMapping = new File(destinationDir, "GetMeBack-${safeVersionName}-mapping.txt")
-                    copy {
-                        from mappingFile
-                        into destinationDir
-                        rename { targetMapping.name }
+                    def targetMappingZip = new File(destinationDir, "${artifactPrefix}-mapping.zip")
+                    targetMappingZip.withOutputStream { fos ->
+                        new ZipOutputStream(fos).withCloseable { zos ->
+                            zos.putNextEntry(new ZipEntry("mapping.txt"))
+                            mappingFile.withInputStream { fis -> zos << fis }
+                            zos.closeEntry()
+                        }
                     }
-                    println "COPIED MAPPING FILE TO: ${targetMapping.absolutePath}"
+                    println "CREATED MAPPING ZIP AT: ${targetMappingZip.absolutePath}"
                 }
 
-                // Copy Native Debug Symbols Zip ONLY if C/C++ native symbols exist
-                def nativeSymbolsZip = file("${bDir}/outputs/native_debug_symbols/release/native-debug-symbols.zip")
-                if (nativeSymbolsZip.exists()) {
-                    def targetSymbolsZip = new File(destinationDir, "GetMeBack-${safeVersionName}-native-symbols.zip")
+                // Copy Native Debug Symbols Zip (AGP writes to outputs/native-debug-symbols/ when .so native libs exist)
+                def nativeSymbolsZip = [
+                        file("${bDir}/outputs/native-debug-symbols/release/native-debug-symbols.zip"),
+                        file("${bDir}/outputs/native_debug_symbols/release/native-debug-symbols.zip")
+                ].find { it.exists() }
+                if (nativeSymbolsZip != null) {
+                    def targetSymbolsZip = new File(destinationDir, "${artifactPrefix}-native-symbols.zip")
                     copy {
                         from nativeSymbolsZip
                         into destinationDir
                         rename { targetSymbolsZip.name }
                     }
+                    println "COPIED NATIVE SYMBOLS ZIP FROM: ${nativeSymbolsZip.absolutePath}"
                     println "COPIED NATIVE SYMBOLS ZIP TO: ${targetSymbolsZip.absolutePath}"
+                } else {
+                    println "NO NATIVE DEBUG SYMBOLS ZIP GENERATED (app has no .so native libraries)"
                 }
             }
         }

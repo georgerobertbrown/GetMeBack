@@ -39,7 +39,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
@@ -168,7 +167,6 @@ public class MainActivity extends AppCompatActivity implements
 
     private static final int REQUEST_OVERLAY = 1955;
     private static final int REQUEST_MAP_RESULT = 1956;
-    private ActivityResultLauncher<String> requestPermissionLauncher;
 
 
 
@@ -1274,7 +1272,8 @@ public class MainActivity extends AppCompatActivity implements
         // request location permission if needed
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) {
-            requestPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
+            requestMultiplePermissions();
+            return;
         }
 
         // start service

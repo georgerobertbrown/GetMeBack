@@ -22,3 +22,4 @@
 
 -keep class androidx.car.app.** { *; }
 -keep class com.gncbrown.GetMeBack.Car.** { *; }
+-keep class com.gncbrown.GetMeBack.Utilities.NamedLocation { *; }

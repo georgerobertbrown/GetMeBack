@@ -1,5 +1,7 @@
 package com.gncbrown.GetMeBack.Car;
 
+import android.content.pm.ApplicationInfo;
+
 import androidx.annotation.NonNull;
 import androidx.car.app.CarAppService;
 import androidx.car.app.Session;
@@ -10,7 +12,12 @@ public class GetMeBackCarAppService extends CarAppService {
     @NonNull
     @Override
     public HostValidator createHostValidator() {
-        return HostValidator.ALLOW_ALL_HOSTS_VALIDATOR;
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            return HostValidator.ALLOW_ALL_HOSTS_VALIDATOR;
+        }
+        return new HostValidator.Builder(getApplicationContext())
+                .addAllowedHosts(androidx.car.app.R.array.hosts_allowlist_sample)
+                .build();
     }
 
     @NonNull

@@ -7,6 +7,7 @@ import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
 import android.graphics.PixelFormat;
 import android.location.Location;
 import android.location.LocationListener;
@@ -25,6 +26,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.ServiceCompat;
 
 import com.gncbrown.GetMeBack.R;
 
@@ -44,6 +46,13 @@ public class AltitudeOverlayService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+
+        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                && ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            Log.w(TAG, "Location permission not granted; stopping AltitudeOverlayService.");
+            stopSelf();
+            return;
+        }
 
         createNotificationChannelAndForeground();
 
@@ -94,7 +103,6 @@ public class AltitudeOverlayService extends Service {
         locationListener = new LocationListener() {
             @Override
             public void onLocationChanged(@NonNull Location location) {
-                double destinationAltitude = 200.0;
                 double altitude = Double.NaN;
                 if (location.hasAltitude()) {
                     altitude = location.getAltitude();
@@ -136,7 +144,10 @@ public class AltitudeOverlayService extends Service {
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .build();
 
-        startForeground(1, notification);
+        int fgsType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                : 0;
+        ServiceCompat.startForeground(this, 1, notification, fgsType);
     }
 
     @Override

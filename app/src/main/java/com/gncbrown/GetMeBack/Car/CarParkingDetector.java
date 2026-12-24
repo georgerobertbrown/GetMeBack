@@ -12,6 +12,7 @@ import androidx.car.app.hardware.info.CarInfo;
 import androidx.car.app.hardware.info.Speed;
 import androidx.lifecycle.Observer;
 
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class CarParkingDetector {
@@ -24,6 +25,8 @@ public class CarParkingDetector {
     private final CarContext carContext;
     private final ParkingEventListener listener;
     private boolean isListening = false;
+    private CarConnection carConnection;
+    private ExecutorService speedExecutor;
 
     private boolean wasVehicleMoving = false;
     private Integer lastConnectionType = null;
@@ -69,10 +72,11 @@ public class CarParkingDetector {
             CarHardwareManager hardwareManager = (CarHardwareManager) carContext.getCarService(CarContext.HARDWARE_SERVICE);
             if (hardwareManager != null) {
                 CarInfo carInfo = hardwareManager.getCarInfo();
-                carInfo.addSpeedListener(Executors.newSingleThreadExecutor(), speedListener);
+                speedExecutor = Executors.newSingleThreadExecutor();
+                carInfo.addSpeedListener(speedExecutor, speedListener);
             }
 
-            CarConnection carConnection = new CarConnection(carContext);
+            carConnection = new CarConnection(carContext);
             carConnection.getType().observeForever(connectionObserver);
 
             isListening = true;
@@ -91,8 +95,14 @@ public class CarParkingDetector {
                 carInfo.removeSpeedListener(speedListener);
             }
 
-            CarConnection carConnection = new CarConnection(carContext);
-            carConnection.getType().removeObserver(connectionObserver);
+            if (carConnection != null) {
+                carConnection.getType().removeObserver(connectionObserver);
+                carConnection = null;
+            }
+            if (speedExecutor != null) {
+                speedExecutor.shutdownNow();
+                speedExecutor = null;
+            }
         } catch (Exception e) {
             Log.e(TAG, "Error stopping car parking detector: " + e.getMessage());
         }
